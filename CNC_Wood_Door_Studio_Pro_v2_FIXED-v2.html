@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CNC Wood Door Studio Pro</title>
+<style>
+:root{--bg:#10131a;--panel:#1a202b;--card:#232c39;--line:#354254;--gold:#f3ad35;--txt:#f4f1e9;--muted:#aab4c2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px system-ui,Arial}
+header{padding:16px 20px;background:#171d27;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+h1{font-size:20px;margin:0;color:var(--gold)}header small{color:var(--muted)}
+.app{display:grid;grid-template-columns:340px 1fr;gap:14px;padding:14px;max-width:1600px;margin:auto}
+aside,.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px}
+aside{max-height:calc(100vh - 95px);overflow:auto}.group{background:var(--card);padding:12px;border-radius:10px;margin-bottom:11px}
+h3{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+input,select,button{width:100%;padding:9px;border:1px solid var(--line);border-radius:7px;background:#111720;color:var(--txt);font:inherit}
+input[type=file]{font-size:11px}input[type=range]{padding:0;accent-color:var(--gold)}
+button{cursor:pointer;font-weight:650;background:#354153;margin-top:7px}button.primary{background:var(--gold);color:#211605;border:0}button.blue{background:#247c9f}button:active{transform:translateY(1px)}
+main{min-width:0;display:grid;gap:12px;align-content:start}.metrics{display:flex;gap:10px;flex-wrap:wrap}.metric{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 14px;flex:1;min-width:120px}.metric b{display:block;color:var(--gold);font-size:17px}.metric span{font-size:11px;color:var(--muted)}
+.viewer{height:650px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#303c4b,#0b0e13 75%);border:1px solid var(--line);border-radius:13px}
+#view3d{width:100%;height:100%;display:block}.hint{position:absolute;bottom:10px;left:12px;color:#cbd5e1;background:#101720bb;padding:7px 10px;border-radius:7px;font-size:11px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap}.tabs button{width:auto;margin:0}.tabs button.active{background:var(--gold);color:#211605}
+#code{width:100%;height:210px;font:11px ui-monospace,monospace;white-space:pre;overflow:auto}
+.notice{font-size:12px;line-height:1.5;padding:10px;background:#49371755;border:1px solid #a8792e;border-radius:9px;color:#f8d99b}
+.status{font-size:12px;color:#9dd9b4}
+@media(max-width:850px){.app{grid-template-columns:1fr}aside{max-height:none}.viewer{height:520px}}
+</style>
+</head>
+<body>
+<header><div><h1>✦ CNC WOOD DOOR STUDIO PRO</h1><small>Door design • 3D relief preview • CNC toolpath generator</small></div><small>v2.0 • default post: GRBL</small></header>
+<div class="app">
+<aside>
+ <div class="group"><h3>1. Door & material</h3><div class="grid">
+ <div><label>Width (mm)</label><input id="w" type="number" value="900" min="100"></div><div><label>Height (mm)</label><input id="h" type="number" value="2100" min="100"></div>
+ <div><label>Thickness (mm)</label><input id="th" type="number" value="35" min="8"></div><div><label>Frame margin (mm)</label><input id="margin" type="number" value="80" min="10"></div>
+ </div><label style="margin-top:8px">Wood</label><select id="wood"><option value="#a96d38">Teak</option><option value="#5e2c24">Rosewood</option><option value="#c8a982">MDF / Ply</option></select></div>
+ <div class="group"><h3>2. CNC controller & tooling</h3><div class="grid">
+ <div><label>Controller / post</label><select id="post"><option value="grbl">GRBL</option><option value="mach3">Mach3</option><option value="dsp">DSP / RichAuto (basic)</option></select></div>
+ <div><label>Bit diameter (mm)</label><input id="bit" type="number" value="6" step=".5"></div>
+ <div><label>Carve depth (mm)</label><input id="depth" type="number" value="4" step=".5"></div>
+ <div><label>Stepdown (mm)</label><input id="step" type="number" value="1" step=".5"></div>
+ <div><label>Stepover (mm)</label><input id="stepover" type="number" value="2" step=".5"></div>
+ <div><label>Feed (mm/min)</label><input id="feed" type="number" value="1200"></div>
+ <div><label>Plunge (mm/min)</label><input id="plunge" type="number" value="300"></div>
+ <div><label>Spindle RPM</label><input id="rpm" type="number" value="16000"></div>
+ <div><label>Safe Z (mm)</label><input id="safez" type="number" value="5" step=".5"></div>
+ <div><label>Work zero</label><select id="zero"><option value="lower-left">Lower-left XY / top Z</option><option value="center">Center XY / top Z</option></select></div>
+ </div></div>
+ <div class="group"><h3>3. Carving design</h3>
+ <label>Upload a high-contrast PNG/JPG</label><input id="upload" type="file" accept="image/png,image/jpeg">
+ <button id="sample" class="primary">Load floral mandala design</button><button id="clear">Clear / plain door</button>
+ <div class="grid" style="margin-top:8px"><div><label>Design threshold</label><input id="threshold" type="range" min="20" max="235" value="128"></div><div><label>Relief strength</label><input id="strength" type="range" min="10" max="100" value="75"></div></div>
+ <label style="margin-top:8px">Fit design</label><select id="fit"><option value="contain">Fit inside frame</option><option value="cover">Fill frame</option><option value="stretch">Stretch</option></select>
+ </div>
+ <div class="group"><h3>4. Preview / export</h3>
+ <button id="regen" class="primary">Generate 3D + toolpath</button>
+ <button id="download" class="primary">Download CNC G-code</button>
+ <button id="svg" class="blue">Download design SVG</button>
+ <button id="print">Print design sheet</button>
+ <div class="status" id="status">Loading sample design…</div></div>
+ <div class="notice"><b>Machine-safety:</b> This app generates raster relief G-code, not a guarantee of machine-ready code. Confirm controller dialect, units, homing, work offsets, tool length, spindle control, limits and cutter strategy with your machine manual. Simulate first, then air-cut with the bit clear of the stock. DSP post output is basic and must be verified with the controller supplier.</div>
+</aside>
+<main>
+ <div class="metrics">
+ <div class="metric"><span>DOOR SIZE</span><b id="mSize">900 × 2100</b></div><div class="metric"><span>MAX DEPTH</span><b id="mDepth">4 mm</b></div><div class="metric"><span>DEPTH PASSES</span><b id="mPass">4</b></div><div class="metric"><span>G-CODE LINES</span><b id="mLines">—</b></div>
+ </div>
+ <div class="viewer"><canvas id="view3d"></canvas><div class="hint">Drag = rotate • Scroll = zoom • 3D relief preview (visual estimate)</div></div>
+ <div class="panel"><div class="tabs"><button class="active" data-tab="code">Generated G-code</button><button data-tab="info">Toolpath / safety report</button></div><pre id="code"></pre><div id="info" style="display:none;font-size:12px;line-height:1.6;color:#cbd5e1"></div></div>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);let design=null,codeText="",renderer,scene,camera,door,drag=false,px=0,py=0,rotX=-.12,rotY=-.35,zoom=1;
+function makeSample(){
+ const c=document.createElement('canvas');c.width=600;c.height=1400;const x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,600,1400);x.strokeStyle='black';x.lineWidth=9;x.strokeRect(24,24,552,1352);x.lineWidth=4;x.strokeRect(48,48,504,1304);
+ function flower(cx,cy,r,n){x.save();x.translate(cx,cy);x.strokeStyle='#111';x.lineWidth=7;x.beginPath();x.moveTo(0,-r*1.3);x.lineTo(r,0);x.lineTo(0,r*1.3);x.lineTo(-r,0);x.closePath();x.stroke();for(let i=0;i<n;i++){x.rotate(Math.PI*2/n);x.beginPath();x.ellipse(0,-r*.5,r*.23,r*.43,0,0,Math.PI*2);x.stroke()}x.beginPath();x.arc(0,0,r*.2,0,Math.PI*2);x.fill();x.restore()}
+ flower(300,250,95,8);flower(300,700,175,16);flower(300,1150,95,8);
+ design=c;renderAll();
+}
+function init3d(){
+ const canvas=$('view3d');renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));scene=new THREE.Scene();scene.background=new THREE.Color(0x111720);
+ camera=new THREE.PerspectiveCamera(35,1,.1,100);camera.position.set(0,1.4,5.8);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x55351c,2));let light=new THREE.DirectionalLight(0xffe0b0,2.4);light.position.set(-3,5,5);scene.add(light);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x171d26,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.3;scene.add(floor);
+ window.addEventListener('resize',resize);canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointermove',e=>{if(!drag)return;rotY+=(e.clientX-px)*.008;rotX+=(e.clientY-py)*.006;rotX=Math.max(-1.1,Math.min(1.1,rotX));px=e.clientX;py=e.clientY;draw3d()});canvas.addEventListener('wheel',e=>{zoom=Math.max(.65,Math.min(1.8,zoom+e.deltaY*.001));draw3d()},{passive:true});resize();
+}
+function resize(){if(!renderer)return;let c=$('view3d'),w=c.clientWidth,h=c.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();draw3d()}
+function draw3d(){
+ if(!renderer)return;if(door){scene.remove(door);door.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}
+ let g=new THREE.Group(),W=Number($('w').value)||900,H=Number($('h').value)||2100,ratio=W/H,ww=2.1*ratio,hh=2.1;
+ const wood=new THREE.MeshStandardMaterial({color:$('wood').value,roughness:.72,metalness:0});
+ const board=new THREE.Mesh(new THREE.BoxGeometry(ww,hh,.10),wood);g.add(board);
+ // Raised inset frame strips
+ const dark=new THREE.MeshStandardMaterial({color:0x59331b,roughness:.55});
+ const m=Math.min(.25,Number($('margin').value)/H*hh);
+ function bar(x,y,w,h){let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,.055),dark);b.position.set(x,y,.075);g.add(b)}
+ bar(0,hh/2-m/2,ww-2*m,.025);bar(0,-hh/2+m/2,ww-2*m,.025);bar(-ww/2+m/2,0,.025,hh-2*m);bar(ww/2-m/2,0,.025,hh-2*m);
+ if(design){
+  const tex=new THREE.CanvasTexture(design);tex.colorSpace=THREE.SRGBColorSpace;
+  let mesh=new THREE.Mesh(new THREE.PlaneGeometry(ww-2*m,hh-2*m),new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.8,displacementMap:heightTexture(),displacementScale:.055,side:THREE.DoubleSide}));
+  mesh.position.z=.061;g.add(mesh);
+ }
+ g.rotation.set(rotX,rotY,0);g.scale.setScalar(zoom);door=g;scene.add(g);renderer.render(scene,camera);
+}
+function heightTexture(){let c=document.createElement('canvas');c.width=design.width;c.height=design.height;let x=c.getContext('2d');x.drawImage(design,0,0);let im=x.getImageData(0,0,c.width,c.height);for(let i=0;i<im.data.length;i+=4){let v=(im.data[i]+im.data[i+1]+im.data[i+2])/3;im.data[i]=im.data[i+1]=im.data[i+2]=255-v;}x.putImageData(im,0,0);let t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t}
+function fitRect(p){let fw=p.w-2*p.m,fh=p.h-2*p.m;if(!design)return{x:p.m,y:p.m,w:fw,h:fh};let sx=fw/design.width,sy=fh/design.height,s=p.fit==='stretch'?null:p.fit==='cover'?Math.max(sx,sy):Math.min(sx,sy);let w=p.fit==='stretch'?fw:design.width*s,h=p.fit==='stretch'?fh:design.height*s;return{x:p.m+(fw-w)/2,y:p.m+(fh-h)/2,w,h}}
+function params(){return{w:+$('w').value,h:+$('h').value,th:+$('th').value,m:+$('margin').value,depth:+$('depth').value,step:+$('step').value,bit:+$('bit').value,feed:+$('feed').value,plunge:+$('plunge').value,rpm:+$('rpm').value,safe:+$('safez').value,fit:$('fit').value,threshold:+$('threshold').value,strength:+$('strength').value,post:$('post').value,zero:$('zero').value}}
+function generate(){
+ let p=params();if(!design){alert('Load or upload a carving design first.');return}
+ if([p.w,p.h,p.th,p.m,p.depth,p.step,p.bit,p.feed,p.plunge,p.safe].some(v=>!Number.isFinite(v)||v<=0)||p.m*2>=Math.min(p.w,p.h)){alert('Check dimensions and machining values.');return}
+ if(p.depth>=p.th){alert('Carve depth must be less than door thickness.');return}
+ let r=fitRect(p),depth=Math.min(p.depth,p.th-1),passes=Math.ceil(depth/p.step),lines=['(CNC Wood Door Studio Pro - verify before machining)',`(Door ${p.w} x ${p.h} x ${p.th} mm; bit ${p.bit} mm)`,`(Design bounds X ${r.x.toFixed(2)}..${(r.x+r.w).toFixed(2)} Y ${r.y.toFixed(2)}..${(r.y+r.h).toFixed(2)})`,'G21','G90','G17','G94',`G0 Z${p.safe.toFixed(3)}`,`S${Math.round(p.rpm)} M3`];
+ let c=document.createElement('canvas'),gw=Math.max(40,Math.min(260,Math.round(r.w/Math.max(p.step,1)))),gh=Math.max(40,Math.min(520,Math.round(gw*r.h/r.w)));c.width=gw;c.height=gh;let x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,gw,gh);x.drawImage(design,0,0,gw,gh);let data=x.getImageData(0,0,gw,gh).data;
+ const lum=(ix,iy)=>{let k=(iy*gw+ix)*4;return .299*data[k]+.587*data[k+1]+.114*data[k+2]};
+ // grayscale relief: dark artwork cuts deeper, bright background stays near surface
+ let rowStep=Math.max(1,Math.round(p.stepover/ (r.h/gh)));let maxLines=0;
+ for(let pass=1;pass<=passes;pass++){
+  let passDepth=Math.min(depth,pass*p.step);lines.push(`(RELIEF PASS ${pass}/${passes} depth cap ${passDepth.toFixed(3)} mm)`);
+  for(let iy=0;iy<gh;iy+=rowStep){
+   let y=r.y+(gh-1-iy)/gh*r.h;let reverse=(Math.floor(iy/rowStep)%2)===1;let start=reverse?gw-1:0,end=reverse?-1:gw,inc=reverse?-1:1;let active=false;
+   for(let ix=start;ix!==end;ix+=inc){
+    let L=lum(ix,iy),dark=Math.max(0,Math.min(1,(p.threshold-L)/Math.max(1,p.threshold)));let z=-Math.min(passDepth,Math.max(0.15,dark*p.depth*p.strength/100));if(dark<.035)z=0;
+    let xx=r.x+ix/(gw-1)*r.w;
+    let X=p.zero==='center'?xx-p.w/2:xx,Y=p.zero==='center'?y-p.h/2:y;
+    if(z===0){if(active){lines.push(`G0 Z${p.safe.toFixed(3)}`);active=false}continue}
+    if(!active){lines.push(`G0 X${X.toFixed(3)} Y${Y.toFixed(3)}`);lines.push(`G1 Z${z.toFixed(3)} F${Math.round(p.plunge)}`);active=true}
+    lines.push(`G1 X${X.toFixed(3)} Y${Y.toFixed(3)} Z${z.toFixed(3)} F${Math.round(p.feed)}`);maxLines++;
+   }
+   if(active)lines.push(`G0 Z${p.safe.toFixed(3)}`);
+  }
+ }
+ lines.push('M5',`G0 Z${p.safe.toFixed(3)}`,'G0 X0 Y0','M30');codeText=lines.join('\n');
+ $('mSize').textContent=`${p.w} × ${p.h}`;$('mDepth').textContent=`${depth} mm`;$('mPass').textContent=passes;$('mLines').textContent=lines.length.toLocaleString();$('code').textContent=codeText;
+ $('info').innerHTML=`<b>Generated strategy:</b> grayscale raster relief, bidirectional scan rows, ${passes} depth passes.<br><b>Raster:</b> ${gw} × ${gh} samples; row spacing approximately ${p.step} mm.<br><b>Work coordinates:</b> ${p.zero==='center'?'XY centre, Z top':'XY lower-left, Z top'}.<br><b>Post:</b> ${p.post.toUpperCase()} (output is conservative GRBL-style G-code; non-GRBL posts require dialect verification).<br><b>Important:</b> Image pixels become variable Z depth; verify tool shape, bit radius, stepover, clamp clearance, work zero, spindle direction, feeds and controller syntax in a simulator and on scrap. This generator does not calculate true ball-nose cutter compensation or collision avoidance.`;
+ $('status').textContent=`Generated ${lines.length.toLocaleString()} lines • ${gw}×${gh} raster • verify before cutting`;draw3d();
+}
+function renderAll(){if(!renderer)init3d();draw3d();$('status').textContent='Design loaded. Generate toolpath when ready.'}
+$('sample').onclick=makeSample;$('clear').onclick=()=>{design=null;renderAll()};
+$('upload').onchange=e=>{let f=e.target.files[0];if(!f)return;let img=new Image();img.onload=()=>{let c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.getContext('2d').drawImage(img,0,0);design=c;renderAll()};img.src=URL.createObjectURL(f)};
+$('regen').onclick=generate;
+async function saveFile(filename, content, mime='application/octet-stream'){
+ const data=content instanceof Blob?content:new Blob([content],{type:mime});
+ if('showSaveFilePicker' in window && window.isSecureContext){
+  try{
+   const ext=filename.includes('.')?'.'+filename.split('.').pop():'';
+   const handle=await window.showSaveFilePicker({
+    suggestedName:filename,
+    types:ext?[{description:'CNC / Design file',accept:{[mime]:[ext]}}]:undefined
+   });
+   const writable=await handle.createWritable();
+   await writable.write(data);
+   await writable.close();
+   return {saved:true,mode:'picker',name:handle.name||filename};
+  }catch(err){
+   if(err&&err.name==='AbortError')return {saved:false,mode:'cancelled',name:filename};
+  }
+ }
+ const url=URL.createObjectURL(data);
+ const a=document.createElement('a');
+ a.href=url; a.download=filename; a.style.display='none';
+ document.body.appendChild(a); a.click(); a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),15000);
+ return {saved:true,mode:'download',name:filename};
+}
+function buildCompleteGcode(){
+ if(!codeText)generate();
+ if(!codeText)return '';
+ const hasHeader=/\(CNC Wood Door Studio Pro/.test(codeText);
+ const hasFooter=/\bM30\b/.test(codeText);
+ const p=params();
+ const out=[];
+ if(!hasHeader){
+  out.push('(CNC Wood Door Studio Pro - complete export)',`(Door ${p.w} x ${p.h} x ${p.th} mm; bit ${p.bit} mm; post ${p.post.toUpperCase()})`,'G21','G90','G17','G94');
+ }
+ out.push(codeText.trim());
+ if(!hasFooter){
+  out.push('M5',`G0 Z${p.safe.toFixed(3)}`,'G0 X0 Y0','M30');
+ }
+ return out.join('\n')+'\n';
+}
+$('download').onclick=async()=>{
+ const completeCode=buildCompleteGcode();
+ if(!completeCode){$('status').textContent='G-code was not generated. Load a design and check the settings.';return}
+ const ext=$('post').value==='mach3'?'tap':'nc';
+ const filename=`door_${$('w').value}x${$('h').value}_${$('post').value}.${ext}`;
+ const res=await saveFile(filename,completeCode,'application/octet-stream');
+ if(!res.saved){$('status').textContent='Save cancelled.';return}
+ try{localStorage.setItem('cnc_last_gcode_name',res.name);localStorage.setItem('cnc_last_gcode_at',new Date().toISOString());}catch(_){}
+ $('status').textContent=res.mode==='picker'
+  ? `Saved "${res.name}" directly to your chosen File Manager folder.`
+  : `Downloaded complete file "${res.name}". Check File Manager > Downloads.`;
+};
+$('svg').onclick=()=>{
+ let p=params(),r=fitRect(p);
+ let svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${p.w}mm" height="${p.h}mm" viewBox="0 0 ${p.w} ${p.h}"><rect width="100%" height="100%" fill="none" stroke="black" stroke-width="3"/><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="none" stroke="#b45309" stroke-width="2"/></svg>`;
+ saveFile('door_bounds.svg',svg,'image/svg+xml').then(r=>{if(r.saved)$('status').textContent='SVG file saved ('+r.name+'). Check File Manager > Downloads.';});
+ $('status').textContent='SVG file download requested. Check your Downloads folder.';
+};
+$('print').onclick=()=>window.print();
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('change',()=>{draw3d();codeText=''}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.remove('active'));b.classList.add('active');$('code').style.display=b.dataset.tab==='code'?'block':'none';$('info').style.display=b.dataset.tab==='info'?'block':'none'});
+makeSample();
+})();
+</script>
+</body></html>
